@@ -1,0 +1,118 @@
+---
+title: "Overview"
+author: Danielle Fischer
+format: 
+  html:
+    embed-resources: true
+execute:
+  echo: false
+  warning: false
+  message: false
+---
+
+# Project Goal
+
+This website explores airline and airport performance across the United States using federal FAA On-Time Performance data for February 2024. The goal is to understand *which airlines and airports perform best and worst, and what patterns explain those performance differences?*
+
+I used SQL on AWS RDS to transform the original FAA dataset, exported aggregated results (Q1-Q7), and visualize them here.
+
+## Key Questions
+
+-   How do departure delays vary across airlines?
+-   Which airlines most frequently depart ahead of schedule?
+-   Which days of the week are busiest for air travel?
+-   Which airport shows the greatest average departure delay?
+-   Where does each airline experience its worst delay performance?
+-   How common are flight cancellations, and what is their leading cause?
+-   How does flight volume evolve over time?
+
+```{r}
+#| label: setup
+#| include: false
+
+library(readr)
+library(dplyr)
+library(ggplot2)
+
+al_perf <- read_csv("data/al_perf.csv")
+
+library(stringr)
+airline_codes <- read_csv("data/L_AIRLINE_ID.csv")
+```
+
+# Big Picture: How many flights does each airline operate?
+
+Below is the total number of flights per airline in February 2024. This plot helps contextualize later results, as airlines with extremely high traffic volumes have more exposure to delays, congestion, and cancellations.
+
+```{r}
+flight_counts <- al_perf %>%
+  group_by(Reporting_Airline) %>%
+  summarise(TotalFlights = n()) %>%
+  arrange(desc(TotalFlights))
+
+flight_counts %>%
+  ggplot(aes(x = reorder(Reporting_Airline, TotalFlights), y = TotalFlights)) +
+  geom_col(fill = "#4C72B0") +
+  coord_flip() +
+  labs(
+    title = "Total Flights per Airline (Feb 2024)",
+    x = "Airline",
+    y = "Number of Flights"
+  ) +
+  theme_minimal()
+```
+
+Southwest (WN) dominates the dataset with more than 110,000 flights in February 2024, far more than other carriers. American (AA) and Delta (DL) follow with large but noticeably smaller totals, while regional and low-cost carriers (e.g., MQ, 9E, F9, G4) operate substantially fewer flights.
+
+Below is a table of each airline code, as seen in the visualization, and the full airline name for reference
+
+```{r}
+codes_used <- al_perf %>%
+  distinct(Reporting_Airline) %>%
+  rename(AirlineCode = Reporting_Airline)
+
+airline_lookup <- airline_codes |>
+  mutate(
+    AirlineCode = str_trim(sub(".*: ", "", Name)),
+    AirlineName = str_trim(sub(": [^:]+$", "", Name))
+  )
+
+airline_reference <- codes_used |>
+  left_join(airline_lookup, by = "AirlineCode") |>
+  select(AirlineCode, AirlineName) |>
+  arrange(AirlineCode)
+
+
+knitr::kable(
+  airline_reference,
+  caption = "Airline Codes and Full Airline Names",
+  col.names = c("Airline Code", "Full Airline Name")
+)
+```
+
+# What the rest of the site covers
+
+Use the navigation bar at the top to explore:
+
+-   Delays - Maximum departure delays and early departures
+
+-   Airports and Cancellations - Busiest weekdays, worst airports, and dominant cancellation reasons
+
+-   Daily Trends - How the number of flights changes day to day, and what a 3-day moving average reveals about overall patterns.
+
+# Where Each Assignment Question is Explored
+
+1.  Find maximal departure delay in minutes for each airline. Sort results from smallest to largest maximum delay. Output airline names and values of the delay
+    1.  See –\> [Delays - Q1](delays.qmd#q1)
+2.  Find maximal early departures in minutes for each airline. Sort results from mlargest to smallest. output airline names
+    1.  See –\> [Delays - Q2](delays.qmd#q2)
+3.  Rank days of the week by the number of flights performed by all airlines on that day (1 is the busiest). Output the day of the week names, number of flights, and ranks in the rank increasing order
+    1.  See –\> [Airports, Weekdays, and Cancellations - Q3](airports.qmd#q3)
+4.  Find the airport that has the highest average departure delay among all airports. Consider 0 minutes delay for flights that departed early. Output one line of results: the airport name, code, and average delay
+    1.  See –\> [Airports, Weekdays, and Cancellations - Q4](airports.qmd#q4)
+5.  For each airline find an airport where it has the highest average departure delay. output an airline name, a name of the airport that has the highest average delay, and the value of that average delay
+    1.  See –\> [Airports, Weekdays, and Cancellations - Q5](airports.qmd#q5)
+6.  Check if the dataset has any canceled flights. If it does, what was the most frequent reason for each departure airport? Output airport name, the most frequent reason, and the number of cancelations for that reason
+    1.  See –\> [Airports, Weekdays, and Cancellations - Q6](airports.qmd#q6)
+7.  Build a report that for each day output average number of flights over the preceding 3 days
+    1.  See –\> [Trends Over Time - Q7](trends.qmd#q7)

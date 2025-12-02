@@ -1,0 +1,27 @@
+project:
+  type: website
+  output-dir: docs
+
+website:
+  title: "FAA Flight Delays - February 2024"
+  navbar:
+    left:
+      - href: index.qmd
+        text: Overview
+      - href: delays.qmd
+        text: Airlines
+      - href: airports.qmd
+        text: Airports and Cancellations
+      - href: trends.qmd
+        text: Daily Trends
+      - href: about.qmd
+        text: About
+
+format:
+  html:
+    theme: cosmo
+    toc: true
+    code-fold: true
+
+
+

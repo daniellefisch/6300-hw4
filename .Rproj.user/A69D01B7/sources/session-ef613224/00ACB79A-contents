@@ -1,0 +1,164 @@
+---
+title: "DSAN5100 Lab 11 Assignment"
+author: "Dr. Purna Gamage"
+format: 
+  html:
+    embed-resources: true
+editor: visual
+toc: true
+---
+
+------------------------------------------------------------------------
+
+# 🏎️ Story:
+
+{{< video https://youtu.be/AiGPh-IxCZ0?si=qQEnRN-NU7NDto0Z >}}
+
+Formula One (F1) has become one of the most talked-about sports in the world — capturing the attention of both young and old audiences. Whether it’s **Max Verstappen’s dominance**, **Lewis Hamilton’s precision**, **Lando Norris’s rising popularity**, or the thrilling performances of **Charles Leclerc** and **Oscar Piastri**, F1 has turned into a global spectacle. Beyond the roaring engines and split-second overtakes, Formula One is also a **data science powerhouse**.
+
+Each car is equipped with **hundreds of sensors** generating **terabytes of data** every race weekend — from tire temperatures and fuel flow to driver telemetry and aerodynamics. Teams rely on **machine learning**, **real-time predictive modeling**, and **simulation optimization** to make race-winning decisions. Similarly, investors and analysts apply **data-driven approaches** to understand how this global sport translates into market value through the **Formula One Group (NASDAQ: FWONK)** — the company that holds F1’s commercial rights.
+
+In **2025**, FWONK’s stock showed heightened volatility around major events such as:
+
+-   The announcement of a **new U.S. Grand Prix location**,
+
+-   **Quarterly revenue releases** from Liberty Media, and
+
+-   The debut of **AI-powered race analytics broadcast systems**.
+
+You, as a **data scientist at a sports analytics investment firm**, are asked to **build a model to forecast FWONK’s daily adjusted closing price** and **analyze volatility patterns** over the 2023–2025 period.
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(
+    echo = TRUE,
+    message = FALSE,
+    warning = FALSE)
+```
+
+```{r, echo=FALSE,message=FALSE,warning=FALSE}
+library(vars)
+library(astsa)
+library(tidyverse)
+library(fpp2)
+library(forecast)
+library(tseries)
+library(ggplot2)
+library(xts)
+library(fma)
+library(lubridate)
+library(TSstudio)
+library(plotly)
+library(dplyr)
+library(knitr)
+library(ggfortify)
+library(zoo)
+library(tidyr)
+library(quantmod)
+library(plotly)
+library(readr)
+library(dplyr)
+library(lubridate)
+```
+
+Danielle Fischer, dvf6, DSAN5100-01
+
+## Problem 1
+
+1.  Using the **`quantmod`** package in R, obtain daily adjusted closing prices for **Formula One Group (NASDAQ: FWONK)** from Yahoo Finance with `getSymbols("FWONK",from = "2014-10-01", src = "yahoo")`.
+
+```{r}
+# added end date because of below instructions
+getSymbols("FWONK",from = "2014-10-01", to = "2025-10-01", src = "yahoo")
+
+fwonk_data <- Ad(FWONK)
+head(fwonk_data)
+
+print("\nData Summary:")
+summary(fwonk_data)
+print(paste("\nDate Range:", as.character(start(fwonk_data)), "to", as.character(end(fwonk_data))))
+```
+
+**\[Get data from 2014-10-01 to 2025-10-01 \]**
+
+2.  Use **Plotly** to create an interactive, well-labeled time-series visualization of FWONK’s adjusted closing prices from **2014 through 2025**. Your plot should include clear axis titles, an informative legend, and appropriate date formatting.
+
+```{r}
+fwonk_df <- data.frame(Date = zoo::index(fwonk_data), Price = as.numeric(fwonk_data))
+
+p <- plot_ly(fwonk_df, x = ~Date, y = ~Price, type = "scatter", mode = "lines", 
+             line = list(color = 'rgb(0, 100, 200)', width = 2),
+             name = 'FWONK adjusted close') %>%
+  layout(title = "Formula one group stock prices: 2014-2025",
+         xaxis = list(title = "Date", rangeslider = list(visible = TRUE)),
+         yaxis = list(title = "Adjusted closing price (USD)"),
+         hovermode = "x unified")
+
+print(p)
+```
+
+The plot shows the FWONK stock prices from October of 2014 to 2015 through a line chart, where the date can be isolated to certain periods using the "date" line chart at the bottom (drag on either side to trim what dates are shown), and by hovering we can also see the exact value for each month (or day if you zoom in far enough)
+
+3.  **Interpret:** Describe how FWONK’s stock has evolved over this period. Identify major trends, shifts, or volatility spikes, and discuss how they might relate to developments in Formula One — such as Liberty Media’s expansion efforts, new Grand Prix locations, the rise of fan engagement through *Drive to Survive*, or the integration of AI-powered analytics into F1 broadcasting and team strategy.
+
+```{r}
+summary(fwonk_data)
+```
+
+FWONK has grown from around 24, being 17.11 at its lowest on June 27, 2016, to current levels near 96. This represents strong long term growth for Formula One Group under Liberty Media's ownership. The lowest point occurred before Liberty Media's acquisition of F1 (seems to have been completed January 2017 according to Google), and its highest point was at 105.27 in late June, 2025, which is when the F1 movie was released in theaters in the United States. 2014-2016 is the initial volatility phase, which likely reflected acquisition uncertainty. From 2017-2019 we see a sharp recovery and steady climb to 37.09 in 2019, likely corresponding to Liberty beginning digital transformation, social media expansion, and more. However, in 2020 the average price dipped all the way down to 22 in March, as we can assume racing season was heavily disrupted with covid. The business remained resilient, possibly due to the fan base for "Drive to Survive" (this was around the time that season 2 came out). From 2021 to 2022 there is an explosive growth, up to over 60 in some months. This is likely due in part to the continuing success of Drive to Survive, and the new US grand Prix in Miami being announced with the first race being May 2022. From 2023-2025 we see sustained growth, with the peak performance this past year.
+
+4.  Convert your data into a `ts()` component. Remember that due to the number of stock trading dates, the frequency is 252.
+
+```{r}
+fwonk_ts <- ts(as.numeric(fwonk_data), start = c(2014, 1), frequency = 252)
+```
+
+5.  Obtain **Lag plots** for the data and interpret. (Here please provide plots for more than just one lag)
+
+```{r}
+gglagplot(fwonk_ts, 
+          do.lines = FALSE, 
+          set.lags = c(1, 5, 20, 60)) +
+  ggtitle("Lag Plots for FWONK Adjusted Closing Prices")
+```
+
+In lag 1 the points form an extremely tight linear pattern, indicating very strong positive autocorrelation between today's price and yesterday's price. This makes sense as financial data tends to move smoothly and not randomly. The lag 5 is still very clear and strongly aligned with the main diagonal, and correlation stays high but weaker than lag 1. in lag 20 we see the patten broaden, and the points are more vertically dispersed. There is still a clear upward slope, so the positive correlation is still there, but just not as strongly. Lastly, with lag 60, the plot is much wider, but there does still remain a visible general upward trend.
+
+6.  Check the ACF and PACF plots for the data. Discuss about **stationary** of the series, correlation that you can observe between lag variables..etc
+
+```{r}
+ggAcf(fwonk_ts, lag.max = 60) +
+  ggtitle("ACF Plot for FWONK Adjusted Closing Prices")
+
+ggPacf(fwonk_ts, lag.max = 60) +
+  ggtitle("PACF Plot for FWONK Adjusted Closing Prices")
+```
+
+The ACF shows extremely high autocorrelation at lag 1 and a slow, gradual decay across many lags. This shows a strong serial dependence and non-stationarity in the fwonk price series. FWONK has very strong persistence, and the ACF values stay above 0.80 even at lag 60. The PACF has one large spike at lag 1 with all higher-order lags near zero. These spikes are very small and mostly within confidence bounds, and this pattern is characteristic of a non-stationary, highly persistent series where nearly all predictive information is captured by the first lag
+
+7.  Compare the results you obtained from part 5) with part 6) and discuss.
+
+The lag plots show strong linear relationships across many lags, and the ACF/PACF confirm this through high autocorrelation and dominant lag-1 structure. Together, these indicate that fwonk prices are strongly serially correlated, non stationary, and trend dominated, which makes sense for financial time series behavior.
+
+8.  Use an ADF test to check for the Stationarity of the series. Does this result comply with what you have found in part 6) from ACF plots? Discuss.
+
+```{r}
+adf_test <- adf.test(fwonk_ts)
+adf_test
+```
+
+The ADF test results support what we saw in the ACF and PACF plots. The ACF plto showed high correlation at lag 1 (close to 1) and a slow, gradual decay across all lags up to 60. The PACF plot shows one very large spikea t lag 1 and all the others close to zero. The ADF test confirms this interpretation, because the p-value is 0.5485, much greater than 0.05, so we fail to reject the null hypothesis of a unit root meaning the FWONK price series is not stationary.
+
+9.  Do **classical decomposition** on F1 stock prices and interpret each component.
+
+```{r}
+# convert to monthly avg prices
+fwonk_monthly <- aggregate(fwonk_ts, nfrequency = 12, FUN = mean)
+
+# classical decomp
+fwonk_decomp <- decompose(fwonk_monthly, type = "multiplicative")
+
+# plot
+autoplot(fwonk_decomp)
+```
+
+The top panel, observed data, shows strong upward growth moving from the mid 20s to over 100. The data shows a clear overall upward trend adn intermitten volatility events. The next panel, the trend component, shows a curve rising steadily and smoothly over time. From 2021 onward, the trend climbs sharply, which might reflect increased media contracts, strong performance under Liberty Media, and more. This confirms the non stationarity identified earlier. The third panel, the seasonal component, appears to cycle regularly and smoothly and repeats every 12 months. The amplitude is small though, meaning seasonality changes prices only by a little (like 3%). The bottom panel is the remainder component, and this captures deviations that aren't explained by the trend or seasonality. The remaineder shows event driven volatility that is probably typical of financial markets, and unexpected events impacting fwonk.

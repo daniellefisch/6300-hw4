@@ -1,0 +1,127 @@
+---
+title: "Trends Over Time"
+author: Danielle Fischer
+format: 
+  html:
+    embed-resources: true
+execute:
+  echo: false
+  warning: false
+  message: false
+---
+
+# Overview
+
+This page looks at how busy the U.S. flight system is across February 2024. Using the results from question 7, we look at the number of flights each day, a 3-day rolling average of flights, which smooths day to day noise, and the busiest and quietest days of the month.
+
+```{r}
+#| label: setup
+#| include: false
+
+library(readr)
+library(dplyr)
+library(ggplot2)
+library(tidyverse)
+library(ggplot2)
+library(knitr)
+library(kableExtra)
+
+q7 <- read.csv("data/dvf6_hw4_q7.csv")
+```
+
+```{r}
+#| warning: false
+#| message: false
+
+flights_trend <- q7 %>%
+  mutate(
+    FlightDate = as.Date(FlightDate),
+    AvgFlightsPrev3Days = as.numeric(AvgFlightsPrev3Days)
+  )
+```
+
+<a id="q7"></a>
+
+# How Busy is the System Overall?
+```{r}
+#| warning: false
+#| message: false
+
+
+summary_stats <- flights_trend %>%
+  summarise(
+    n_days = n(),
+    mean_flights = mean(FlightsPerDay),
+    sd_flights = sd(FlightsPerDay),
+    min_flights = min(FlightsPerDay),
+    max_flights = max(FlightsPerDay)
+    )
+
+kable(summary_stats, digits = 1, col.names = c("Days in Sample", "Average Flights/Day", "SD of Flights/Day", "Minimum Flights/Day", "Maximum Flights/Day"))
+```
+
+Across February 2024, the system operated with nearly 18,000 flights per day on average, with day-to-day variation of a little over 1,100 flights. The quietest day had about 15,500 flights, while the busiest day was just over 19,000 flights. Even within a single month, total traffic volume moves by several thousand flights from the slowest to the busiest days. 
+
+
+# Daily Flights Over Time
+
+```{r}
+ggplot(flights_trend, aes(x = FlightDate, y = FlightsPerDay)) +
+  geom_line(linewidth = 0.8, color = "black") +
+  labs(
+    title = "Daily Number of Flights (Feb 2024)",
+    x = "Date",
+    y = "Flights per Day"
+  ) +
+  theme_minimal(base_size = 14)
+```
+
+
+The daily series shows a clear up and down pattern rather than a flat line, showing there are several local peaks where system activity jumps toward the 19,000 flight level and noticeable dips down toward 15,000-16,000 flights. These swings likely reflect a combination of weekly patterns (some days of the week are consistently busier than others, as we saw with Q3) and one-off factors like holidays or special events might impact certain days. 
+
+
+# 3-Day Rolling Average
+
+The AvgFlightsPrev3Days column from Q7 takes each day and averages the number of flights over the previous three days, excluding the current day. This smooths out noise and highlights broader trends.
+
+```{r}
+ggplot(flights_trend, aes(x = FlightDate)) +
+  geom_line(aes(y = FlightsPerDay), color = "gray60", linewidth = 0.6, alpha = 0.7) +
+  geom_line(aes(y = AvgFlightsPrev3Days), color = "black", linewidth = 1.0) +
+  labs(
+    title = "Flights per Day with 3-Day Rolling Average",
+    x = "Date",
+    y = "Number of Flights"
+  ) +
+  theme_minimal(base_size = 14)
+
+```
+
+The gray line shows the raw daily counts, which are fairly jagged with sharp jumps and drops. The black line (3-day average) is smoother and reveals the underlying structure. Early in the month, the rolling average trends downward slightly, reflecting multiple low-flight days clustered together. Mid-month, the average stabilizes around 17,000-17,500 flights per day, showing consistent activity after a brief dip. Late in the month, the rolling average increases to around 18,000 flights, indicating a return to higher-volume travel days. 
+
+Overall, the February pattern shows strong weekly patterns, no major long-term decline or spike, but a modest upward drift toward the end of the month, and a fairly stable aviation ecosystem with predictable weekly rhythms. 
+
+# Busiest and Quietest Days
+
+```{r}
+busiest <- flights_trend %>%
+  arrange(desc(FlightsPerDay)) %>%
+  slice(1:3)
+
+quietest <- flights_trend %>%
+  arrange(FlightsPerDay) %>%
+  slice(1:3)
+
+kable(busiest, caption = "Top 3 Busiest Days by Number of Flights", digits = 0)
+
+kable(quietest, caption = "Top 3 Quietest Days by Number of Flights", digits = 0)
+```
+
+The busiest days reach around 19,100-19,200 flights, all occuring late in the month (16th, 22nd, 23rd). These are periods where airlines are flying close to their maximum observed volume in this dataset. The quietest days cluster closer to 15,500-16,000 flights, and show up earlier in the month (3rd, 10th, 13th). The gap between the busiest and quietest days is roughly 4,000 flights, which is a substantial shift in total system load. 
+
+# Summary
+
+This trends analysis shows that February 2024 was not uniformly busy. Instead, flight volume moved within a band of roughly 15,500 to 19,000 flights per day. The 3-day rolling average smooths the noise and reveals clusters of higher activity later in the month and somewhat quieter periods earlier on. 
+
+Taken all together, this along with the other pages suggests a story where traffic volume, airport characteristics, and external factors (like weather) interact: busy days at busy airports create the conditions where even small shocks can cascade into widespread delays and cancellations, but smaller airports and airlines also experience these problems with external factors influencing their ability to operate. 
+

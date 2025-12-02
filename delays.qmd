@@ -1,0 +1,83 @@
+---
+title: "Delays"
+author: Danielle Fischer
+format: 
+  html:
+    embed-resources: true
+execute:
+  echo: false
+  warning: false
+  message: false
+---
+
+
+# Overview
+
+In this section, we explore how flight delays vary across airlines. Using SQL summaries from the FAA data, I look at: the worst single departure delay for each airline (Q1), and the largest early departure for each airline (Q2). Together, these metrics highlight both extreme disruptions (very late flights) and aggressive or padded scheduling (very early departures).
+
+<a id="q1"></a>
+
+# Maximum Departure Delay by Airline
+
+```{r}
+#| label: setup
+#| include: false
+
+library(readr)
+library(dplyr)
+library(ggplot2)
+library(tidyverse)
+
+q1 <- read.csv("data/dvf6_hw4_q1.csv")
+q2 <- read.csv("data/dvf6_hw4_q2.csv")
+
+```
+
+```{r}
+ggplot(q1, aes(x = reorder(AirlineName, MaxDepDelayMinutes), y = MaxDepDelayMinutes)) +
+  geom_col(fill = "#4467C4") +
+  coord_flip() +
+  labs(
+    title = "Maximum Recorded Departure Delay by Airline",
+    x = "Airline",
+    y = "Maximum Delay (minutes)"
+  ) +
+  theme_minimal(base_size = 14)
+```
+
+American Airlines shows the most extreme delay in the dataset by a large margin. Its single worst departure delay is well over 2,000 minutes (more than a full day late). Hawaiian Airlines also has a very large maximum delay, but still noticeably below American's. 
+
+Most other carriers have maximum delays that are still very high but clustered closer together in the 1,000-1,500 minute range. Alaska and Southwest have the smallest extreme delays among the major airlines. These results suggest that while every airline occasionally experiences severe disruptions, some carriers have more extreme outlier events than others. American, in particular, appears to have at least one exceptionally bad operational failure in this period, while carriers like Alaska and Southwest manage to avoid the very worst extremes.
+
+<a id="q2"></a>
+
+# Maximum Early Departures by Airline
+
+```{r}
+ggplot(q2, aes(x = reorder(AirlineName, MaxEarlyDepartureMinutes), y = MaxEarlyDepartureMinutes)) +
+  geom_col(fill = "#579C57") +
+  coord_flip() +
+  labs(
+    title = "Maximum Early Departures by Airline",
+    x = "Airline",
+    y = "Maximum Early Departure (minutes)"
+  ) +
+  theme_minimal(base_size = 14)
+
+```
+
+Looking at early departures now, Spirit Airlines stands out for leaving the earliest relative to schedule, with a maximum early departure close to 100 minutes. Alaska also has very large early departures, followed by SkyWest and Frontier. These carriers have a maximum early departure of over half an hour (and the top two over an hour). Major network carriers like Delta, United, and American also show notable early departures but at more moderate levels, and Southwest has the smallest early departure among these airlines. 
+Large early departures might reflect schedule padding or efficient gate/turnaround operations, but they can also create problems for passengers that arrive close to the scheduled time. 
+
+
+# Summary
+
+Viewed together, these two metrics show a tension between extreme late departures and very early departures:
+* Some airlines (like American) stand out for severe late outliers
+* Others (like Spirit and Alaska) stand out for extreme early departures
+* A few airlines manage to avoid both extremes as much as possible
+
+In the introduction, we saw that American (AA), Delta (DL), United (UA), and Southwest (WN) run the highest total number of flights in the dataset, while smaller and regional airlines like Envoy (MQ) and Allegiant (G4) operate significantly fewer flights. When we look at Q1 and Q2 delays through this lens, we see that large airlines naturally accumulate more extreme outliers. With hundreds of thousands of flights, it is more likely that a major carrier experience at least one massive delay event than it not. This helps explain why American Airlines shows the single worst delay among all carriers. Smaller carriers' extremes reflect local constraints. Airlines like ALlegiant (G4) or Frontier (F9) may have fewer total flights, but their worst delay values still stand out. So, while the big carriers' extremes may come from scale, the smaller carriers' can also experience these extremes from fragility in operations or for other reasons. 
+The early departure analysis shows high-volume network carriers having strong schedule stability, as leaving extremely early would likely disrupt connecting passengers, crew assignments, airport gate planning, and more. So, even when the opportunity exists, large carriers would likely stick close to schedule. Low-cost carriers benefit from leaving early when possible, seen with Spirit and Frontier. 
+
+Overall, reliability isn't just about extremes. Looking at the worst case scenarios alone does not tell us which airlines are always "good" or "bad", but instead paints a more nuanced picture. High flight volume may introduce more opportunities for delay extremes, but the shape of the extremes differ based on organizational strategy. 
